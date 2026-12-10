@@ -1,8 +1,12 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import {fileURLToPath} from 'node:url';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 export default defineConfig(() => {
   return {
@@ -13,7 +17,7 @@ export default defineConfig(() => {
         registerType: 'autoUpdate',
         manifestFilename: 'site.webmanifest',
         devOptions: {
-          enabled: true,
+          enabled: false,
         },
         includeAssets: [
           'favicon.ico',
@@ -37,35 +41,35 @@ export default defineConfig(() => {
           start_url: '/',
           icons: [
             {
-              src: '/assets/aistudio/favicon-48x48_26f332e9.png',
+              src: '/favicon-48x48.png',
               sizes: '48x48',
               type: 'image/png',
             },
             {
-              src: '/assets/aistudio/apple-touch-icon_5c7a366a.png',
+              src: '/apple-touch-icon.png',
               sizes: '180x180',
               type: 'image/png',
             },
             {
-              src: '/assets/aistudio/android-chrome-192x192__1__224aa85a.png',
+              src: '/android-chrome-192x192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/assets/aistudio/android-chrome-192x192__1__224aa85a.png',
+              src: '/android-chrome-192x192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'maskable',
             },
             {
-              src: '/assets/aistudio/android-chrome-512x512_d8a696a8.png',
+              src: '/android-chrome-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/assets/aistudio/android-chrome-512x512_d8a696a8.png',
+              src: '/android-chrome-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -74,6 +78,7 @@ export default defineConfig(() => {
         },
         workbox: {
           maximumFileSizeToCacheInBytes: 25 * 1024 * 1024,
+          navigateFallbackDenylist: [/^\/api\//],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,webmanifest}'],
           runtimeCaching: [
             {
