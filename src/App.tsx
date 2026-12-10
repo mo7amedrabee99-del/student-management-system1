@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
@@ -30,14 +30,31 @@ import {
   getStageForGrade,
 } from './utils/grading';
 import { ConfettiOverlay } from './components/ConfettiOverlay';
-import { StudentDashboard, StudentPortalView } from './components/StudentDashboard';
+import type { StudentPortalView } from './components/StudentDashboard';
 import { PWAInstallButton } from './components/PWAInstallButton';
-import { ClassroomBoardArchive } from './components/ClassroomBoardArchive';
 import { UrgentAnnouncementBar } from './components/UrgentAnnouncementBar';
 import { HonorRollSection } from './components/HonorRollSection';
-import { ContactPage } from './components/ContactPage';
-import { ScheduleSection } from './components/ScheduleSection';
 import { UpdatesHubSection } from './components/UpdatesHubSection';
+
+const StudentDashboard = lazy(() =>
+  import('./components/StudentDashboard').then((m) => ({ default: m.StudentDashboard }))
+);
+const ClassroomBoardArchive = lazy(() =>
+  import('./components/ClassroomBoardArchive').then((m) => ({ default: m.ClassroomBoardArchive }))
+);
+const ScheduleSection = lazy(() =>
+  import('./components/ScheduleSection').then((m) => ({ default: m.ScheduleSection }))
+);
+const ContactPage = lazy(() =>
+  import('./components/ContactPage').then((m) => ({ default: m.ContactPage }))
+);
+
+const SectionLoadingFallback: React.FC = () => (
+  <div className="bg-slate-900/70 backdrop-blur-xl border border-cyan-400/25 rounded-3xl p-8 shadow-2xl flex flex-col items-center justify-center gap-3 text-center">
+    <div className="w-9 h-9 rounded-full border-3 border-cyan-400/30 border-t-cyan-400 animate-spin" />
+    <p className="text-xs sm:text-sm font-black text-cyan-200">جاري تحميل القسم...</p>
+  </div>
+);
 import { validateStudentLookupInput } from './utils/security';
 import {
   ApiRateLimitError,
@@ -1036,28 +1053,30 @@ export default function App() {
                       </div>
                     )}
 
-                    <StudentDashboard
-                      key={`student-result-${activeStudent.grade}-${activeStudent.id}`}
-                      student={activeStudent}
-                      summary={performanceSummary}
-                      hideStudentCode={Boolean(activeHonorRank)}
-                      honorRank={activeHonorRank}
-                      activeView={studentSubView}
-                      onViewChange={handleStudentSubViewChange}
-                      backButtonLabel={
-                        activeHonorRank ? 'العودة للوحة الشرف' : 'بحث عن طالب آخر'
-                      }
-                      onResetSearch={() => {
-                        const cameFromHonorRoll = Boolean(activeHonorRank);
-                        clearCurrentStudentSelection();
-                        if (cameFromHonorRoll) {
-                          setIsLookupPageOpen(false);
-                          setSelectedStage(null);
-                          setSelectedGrade('');
+                    <Suspense fallback={<SectionLoadingFallback />}>
+                      <StudentDashboard
+                        key={`student-result-${activeStudent.grade}-${activeStudent.id}`}
+                        student={activeStudent}
+                        summary={performanceSummary}
+                        hideStudentCode={Boolean(activeHonorRank)}
+                        honorRank={activeHonorRank}
+                        activeView={studentSubView}
+                        onViewChange={handleStudentSubViewChange}
+                        backButtonLabel={
+                          activeHonorRank ? 'العودة للوحة الشرف' : 'بحث عن طالب آخر'
                         }
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                    />
+                        onResetSearch={() => {
+                          const cameFromHonorRoll = Boolean(activeHonorRank);
+                          clearCurrentStudentSelection();
+                          if (cameFromHonorRoll) {
+                            setIsLookupPageOpen(false);
+                            setSelectedStage(null);
+                            setSelectedGrade('');
+                          }
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                      />
+                    </Suspense>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -1075,34 +1094,40 @@ export default function App() {
               data-testid="board-page"
               className="space-y-6 text-right"
             >
-              <ClassroomBoardArchive
-                activeStudent={activeStudent}
-                availableGrades={availableGrades}
-                isLoadingStudent={isLoading}
-                errorMessage={errorMessage}
-                onLookupStudent={executeStudentLookup}
-                onSwitchStudent={() => {
-                  clearCurrentStudentSelection();
-                }}
-              />
+              <Suspense fallback={<SectionLoadingFallback />}>
+                <ClassroomBoardArchive
+                  activeStudent={activeStudent}
+                  availableGrades={availableGrades}
+                  isLoadingStudent={isLoading}
+                  errorMessage={errorMessage}
+                  onLookupStudent={executeStudentLookup}
+                  onSwitchStudent={() => {
+                    clearCurrentStudentSelection();
+                  }}
+                />
+              </Suspense>
             </motion.div>
           )}
 
           {/* الصفحة الثانية: جدول المواعيد (مفصولة في مكون مستقل مع بحث سريع) */}
           {activePage === 'schedule' && (
-            <ScheduleSection
-              stageCards={STAGE_CARDS}
-              stageSchedules={stageSchedules}
-              selectedScheduleStage={selectedScheduleStage}
-              onSelectStage={setSelectedScheduleStage}
-              onBackHome={() => setActivePage('home')}
-              formatStageScheduleSummary={formatStageScheduleSummary}
-            />
+            <Suspense fallback={<SectionLoadingFallback />}>
+              <ScheduleSection
+                stageCards={STAGE_CARDS}
+                stageSchedules={stageSchedules}
+                selectedScheduleStage={selectedScheduleStage}
+                onSelectStage={setSelectedScheduleStage}
+                onBackHome={() => setActivePage('home')}
+                formatStageScheduleSummary={formatStageScheduleSummary}
+              />
+            </Suspense>
           )}
 
           {/* الصفحة الثالثة: روابط التواصل والمحتوى والمكان */}
           {activePage === 'contact' && (
-            <ContactPage onBackHome={() => setActivePage('home')} />
+            <Suspense fallback={<SectionLoadingFallback />}>
+              <ContactPage onBackHome={() => setActivePage('home')} />
+            </Suspense>
           )}
         </AnimatePresence>
       </main>
