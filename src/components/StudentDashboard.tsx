@@ -58,6 +58,7 @@ import {
   downloadCanvasAsPng,
 } from '../utils/pdfExport';
 import { StudentProgressChart } from './StudentProgressChart';
+import { StudentInsightsCard } from './StudentInsightsCard';
 
 const TEACHER_AVATAR_URL = '/assets/aistudio/Picsart_26-09-19_10-18-54-766_95668d91.jpg';
 
@@ -836,8 +837,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 </div>
               </div>
 
-              {/* 2.5. مؤشر تطور مستوى الطالب عبر التقييمات */}
+              {/* 2.5. مؤشر تطور مستوى الطالب والتحليل الذكي وخطة التطوير */}
               <StudentProgressChart parsedCards={parsedCards} />
+              <StudentInsightsCard student={student} summary={summary} />
 
               {/* 3. تفاصيل درجات الاختبارات والتقييمات */}
               <div className="space-y-3">

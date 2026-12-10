@@ -35,6 +35,7 @@ import { PWAInstallButton } from './components/PWAInstallButton';
 import { UrgentAnnouncementBar } from './components/UrgentAnnouncementBar';
 import { HonorRollSection } from './components/HonorRollSection';
 import { UpdatesHubSection } from './components/UpdatesHubSection';
+import { SiteFooter } from './components/SiteFooter';
 
 const StudentDashboard = lazy(() =>
   import('./components/StudentDashboard').then((m) => ({ default: m.StudentDashboard }))
@@ -569,32 +570,43 @@ export default function App() {
       <main className="relative z-10 max-w-4xl mx-auto px-3.5 sm:px-4 py-5 sm:py-9 space-y-6 sm:space-y-8">
         {/* بانر ترحيبي متكامل يوضح خدمات المنصة ويوجه الطالب وولي الأمر فوراً (يختفي عند فتح الشهادة لعدم تكرار الهيدر) */}
         {!(activePage === 'home' && activeStudent && performanceSummary) && (
-          <section className="bg-slate-900/85 backdrop-blur-xl border border-cyan-400/35 rounded-3xl p-4 sm:p-6 shadow-2xl space-y-5 no-print">
+          <section className="relative overflow-hidden bg-gradient-to-br from-slate-900/95 via-slate-900/85 to-cyan-950/60 backdrop-blur-2xl border border-cyan-400/35 rounded-3xl p-4 sm:p-7 shadow-[0_20px_60px_rgba(6,182,212,0.14)] space-y-5 no-print">
+            {/* شريط إضاءة علوي أنيق */}
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-cyan-400 via-emerald-400 to-amber-400 opacity-90" />
+
             {/* الصف العلوي: هوية مستر محمد الجزار + أزرار التثبيت والواتساب */}
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-5">
               <div className="flex flex-col sm:flex-row items-center gap-3.5 sm:gap-4 text-center sm:text-right">
-                <div
-                  title="مستر محمد الجزار"
-                  className="w-22 h-22 sm:w-26 sm:h-26 rounded-2xl border-2 border-cyan-400 ring-4 ring-cyan-400/15 bg-slate-900 p-1 overflow-hidden shadow-xl shrink-0"
-                >
-                  {!avatarLoadError ? (
-                    <img
-                      src={AVATAR_IMAGE}
-                      alt="مستر محمد الجزار"
-                      onError={() => setAvatarLoadError(true)}
-                      className="w-full h-full object-cover object-top rounded-xl"
-                    />
-                  ) : (
-                    <User className="w-12 h-12 text-cyan-400 m-auto" />
-                  )}
+                <div className="relative shrink-0">
+                  <div
+                    title="مستر محمد الجزار"
+                    className="w-22 h-22 sm:w-26 sm:h-26 rounded-2xl border-2 border-cyan-400 ring-4 ring-cyan-400/15 bg-slate-900 p-1 overflow-hidden shadow-xl"
+                  >
+                    {!avatarLoadError ? (
+                      <img
+                        src={AVATAR_IMAGE}
+                        alt="مستر محمد الجزار"
+                        onError={() => setAvatarLoadError(true)}
+                        className="w-full h-full object-cover object-top rounded-xl"
+                      />
+                    ) : (
+                      <User className="w-12 h-12 text-cyan-400 m-auto" />
+                    )}
+                  </div>
+                  <span
+                    title="المنصة محدثة لحظياً"
+                    className="absolute -bottom-1 -left-1 flex h-4 w-4 items-center justify-center rounded-full bg-slate-950 ring-2 ring-emerald-400"
+                  >
+                    <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                  </span>
                 </div>
 
-                <div className="space-y-1">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs font-black">
+                <div className="space-y-1.5">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs font-black">
                     <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                     <span>منصة المتفوقين في الرياضيات</span>
                   </div>
-                  <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                  <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
                     مستر محمد الجزار
                   </h1>
                   <p className="text-slate-200 text-xs sm:text-sm font-bold leading-relaxed">
@@ -614,7 +626,7 @@ export default function App() {
                   href={buildGeneralWhatsAppUrl()}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full sm:w-auto min-h-[50px] px-3 py-2 rounded-xl bg-slate-950/90 hover:bg-slate-900 border border-emerald-400/45 hover:border-emerald-400 transition-all group flex items-center justify-center sm:justify-start gap-2 shrink-0"
+                  className="w-full sm:w-auto min-h-[50px] px-3.5 py-2 rounded-xl bg-slate-950/90 hover:bg-slate-900 border border-emerald-400/45 hover:border-emerald-400 transition-all hover:-translate-y-0.5 group flex items-center justify-center sm:justify-start gap-2 shrink-0 shadow-md"
                 >
                   <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 group-hover:scale-105 transition-transform shrink-0">
                     <PhoneCall className="w-4 h-4" />
@@ -633,6 +645,28 @@ export default function App() {
                 </a>
               </div>
             </div>
+
+            {/* شريط إحصائيات ومميزات المنصة السريعة */}
+            {activePage === 'home' && !isLookupPageOpen && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
+                <div className="px-3 py-2.5 rounded-2xl bg-slate-950/65 border border-white/10 text-center">
+                  <div className="text-base sm:text-lg font-black text-cyan-300 font-mono-num">3</div>
+                  <div className="text-[11px] font-bold text-slate-300">مراحل دراسية</div>
+                </div>
+                <div className="px-3 py-2.5 rounded-2xl bg-slate-950/65 border border-white/10 text-center">
+                  <div className="text-base sm:text-lg font-black text-emerald-300 font-mono-num">9</div>
+                  <div className="text-[11px] font-bold text-slate-300">صفوف تعليمية</div>
+                </div>
+                <div className="px-3 py-2.5 rounded-2xl bg-slate-950/65 border border-white/10 text-center">
+                  <div className="text-base sm:text-lg font-black text-amber-300">لحظي</div>
+                  <div className="text-[11px] font-bold text-slate-300">تحديث الدرجات والحضور</div>
+                </div>
+                <div className="px-3 py-2.5 rounded-2xl bg-slate-950/65 border border-white/10 text-center">
+                  <div className="text-base sm:text-lg font-black text-sky-300">PDF</div>
+                  <div className="text-[11px] font-bold text-slate-300">شهادة تقييم فورية</div>
+                </div>
+              </div>
+            )}
 
             {/* يظهر في الواجهة الأمامية فقط: أزرار الخدمات الرئيسية واضحة بالكامل ومكتملة النص */}
             {activePage === 'home' && !isLookupPageOpen && (
@@ -1131,6 +1165,95 @@ export default function App() {
           )}
         </AnimatePresence>
       </main>
+
+      {/* فوتر احترافي منظم للمنصة */}
+      <SiteFooter
+        onNavigate={(page) => {
+          if (page === 'home') {
+            handleReturnToFrontHome();
+          } else if (page === 'board') {
+            clearCurrentStudentSelection();
+            setActivePage('board');
+          } else if (page === 'schedule') {
+            setSelectedScheduleStage(null);
+            setActivePage('schedule');
+          } else {
+            setActivePage('contact');
+          }
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
+
+      {/* شريط تنقل سفلي ثابت على الهاتف لتجربة تطبيق احترافية */}
+      <nav
+        aria-label="التنقل السريع على الهاتف"
+        className="no-print md:hidden fixed bottom-0 inset-x-0 z-50 bg-slate-950/92 backdrop-blur-2xl border-t border-cyan-400/25 px-2 py-1.5 shadow-[0_-8px_30px_rgba(0,0,0,0.45)]"
+      >
+        <div className="max-w-md mx-auto grid grid-cols-4 gap-1">
+          <button
+            type="button"
+            onClick={handleReturnToFrontHome}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer ${
+              activePage === 'home'
+                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/35'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Home className="w-4 h-4" />
+            <span>الرئيسية</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              clearCurrentStudentSelection();
+              setActivePage('board');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer ${
+              activePage === 'board'
+                ? 'bg-amber-500/20 text-amber-300 border border-amber-400/35'
+                : 'text-slate-400 hover:text-amber-200'
+            }`}
+          >
+            <Camera className="w-4 h-4" />
+            <span>السبورة</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedScheduleStage(null);
+              setActivePage('schedule');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer ${
+              activePage === 'schedule'
+                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/35'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Calendar className="w-4 h-4" />
+            <span>المواعيد</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActivePage('contact');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer ${
+              activePage === 'contact'
+                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Share2 className="w-4 h-4" />
+            <span>التواصل</span>
+          </button>
+        </div>
+      </nav>
     </div>
   );
 }
