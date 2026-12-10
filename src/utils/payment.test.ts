@@ -9,6 +9,7 @@ import {
   parsePaymentDashboardRows,
   parsePaymentDatabaseRows,
   resolveCurrentMonthAdvancePaymentStatus,
+  resolvePreviousMonthPaymentStatus,
 } from './payment';
 
 test('getCurrentAndPreviousCalendarMonths resolves current and previous calendar months dynamically', () => {
@@ -62,8 +63,27 @@ test('classifyPaymentStatus maps all sheet statuses to accurate semantic tones a
   assert.equal(multiOverdue.isPaid, false);
 });
 
-test('resolveCurrentMonthAdvancePaymentStatus enforces day-2 late and day-10 unpaid rules automatically', () => {
-  // Day 1: unpaid preserves pending status
+test('resolvePreviousMonthPaymentStatus turns unpaid/pending past month into unpaid automatically', () => {
+  const stillPending = resolvePreviousMonthPaymentStatus('لم يأتِ الموعد بعد');
+  assert.equal(stillPending.displayText, 'لم يدفع');
+  assert.equal(stillPending.tone, 'unpaid');
+  assert.equal(stillPending.isPaid, false);
+
+  const emptyPast = resolvePreviousMonthPaymentStatus('');
+  assert.equal(emptyPast.displayText, 'لم يدفع');
+  assert.equal(emptyPast.tone, 'unpaid');
+
+  const paidPast = resolvePreviousMonthPaymentStatus('تم الدفع');
+  assert.equal(paidPast.displayText, 'تم الدفع');
+  assert.equal(paidPast.tone, 'paid');
+
+  const exemptPast = resolvePreviousMonthPaymentStatus('إعفاء');
+  assert.equal(exemptPast.displayText, 'إعفاء');
+  assert.equal(exemptPast.tone, 'exempt');
+});
+
+test('resolveCurrentMonthAdvancePaymentStatus enforces day-4 late and day-10 unpaid rules automatically', () => {
+  // Days 1..3: grace period preserves pending status
   const day1 = resolveCurrentMonthAdvancePaymentStatus(
     'لم يأتِ الموعد بعد',
     new Date(2026, 10, 1, 12, 0, 0)
@@ -71,13 +91,20 @@ test('resolveCurrentMonthAdvancePaymentStatus enforces day-2 late and day-10 unp
   assert.equal(day1.displayText, 'لم يأتِ الموعد بعد');
   assert.equal(day1.tone, 'pending');
 
-  // Days 2..9: unpaid automatically becomes "متأخر عن الدفع"
-  const day2 = resolveCurrentMonthAdvancePaymentStatus(
+  const day3 = resolveCurrentMonthAdvancePaymentStatus(
     'لم يأتِ الموعد بعد',
-    new Date(2026, 10, 2, 12, 0, 0)
+    new Date(2026, 10, 3, 12, 0, 0)
   );
-  assert.equal(day2.displayText, 'متأخر عن الدفع');
-  assert.equal(day2.tone, 'late');
+  assert.equal(day3.displayText, 'لم يأتِ الموعد بعد');
+  assert.equal(day3.tone, 'pending');
+
+  // Days 4..9: unpaid automatically becomes "متأخر عن الدفع"
+  const day4 = resolveCurrentMonthAdvancePaymentStatus(
+    'لم يأتِ الموعد بعد',
+    new Date(2026, 10, 4, 12, 0, 0)
+  );
+  assert.equal(day4.displayText, 'متأخر عن الدفع');
+  assert.equal(day4.tone, 'late');
 
   const day9 = resolveCurrentMonthAdvancePaymentStatus(
     'لم يدفع',

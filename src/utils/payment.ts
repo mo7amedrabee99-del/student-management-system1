@@ -217,12 +217,44 @@ export function classifyPaymentStatus(rawStatus: string): PaymentStatusPresentat
 }
 
 /**
+ * تطبيق قاعدة السداد للشهر السابق:
+ * بما أن الشهر السابق قد انتهى بالفعل، لا يصح أن يظهر "لم يأتِ الموعد بعد" أو "غير مسجل بعد".
+ * - إذا كان مسجلاً "تم الدفع" أو "إعفاء" أو "تخفيض" أو "عليه أكثر من شهر" تبقى الحالة كما هي.
+ * - إذا كانت الحالة لا تزال "لم يأتِ الموعد بعد" أو فارغة (pending) => تتحول تلقائياً إلى "لم يدفع".
+ */
+export function resolvePreviousMonthPaymentStatus(
+  rawStatus: string
+): PaymentStatusPresentation {
+  const base = classifyPaymentStatus(rawStatus);
+  if (base.isPaid || base.isExemptOrDiscount) {
+    return base;
+  }
+
+  const normRaw = normalizePaymentArabicText(base.rawText);
+  if (normRaw.includes('اكثر من شهر')) {
+    return base;
+  }
+
+  if (base.tone === 'pending') {
+    return {
+      rawText: base.rawText,
+      displayText: 'لم يدفع',
+      tone: 'unpaid',
+      isPaid: false,
+      isExemptOrDiscount: false,
+    };
+  }
+
+  return base;
+}
+
+/**
  * تطبيق قاعدة السداد المقدم للشهر الحالي تلقائياً حسب اليوم من الشهر:
  * - إذا كان مسجلاً "تم الدفع" أو "إعفاء" أو "تخفيض" تبقى الحالة كما هي.
  * - إذا لم يتم الدفع:
- *   - من يوم 2 إلى 9 في الشهر => "متأخر عن الدفع"
+ *   - من يوم 1 إلى 3 في الشهر => فترة سماح (تبقى حالة الشيت كما هي: "لم يأتِ الموعد بعد" أو النص المسجل)
+ *   - من يوم 4 إلى 9 في الشهر => "متأخر عن الدفع"
  *   - من يوم 10 حتى نهاية الشهر => "لم يدفع"
- *   - يوم 1 في الشهر => تبقى حالة الشيت كما هي ("لم يأتِ الموعد بعد" أو النص المسجل)
  */
 export function resolveCurrentMonthAdvancePaymentStatus(
   rawStatus: string,
@@ -249,7 +281,7 @@ export function resolveCurrentMonthAdvancePaymentStatus(
     };
   }
 
-  if (dayOfMonth >= 2) {
+  if (dayOfMonth >= 4) {
     return {
       rawText: base.rawText,
       displayText: 'متأخر عن الدفع',
@@ -272,11 +304,15 @@ export function applyCalendarDeadlineToPaymentSummary(
   const { currentMonth, currentMonthNameAr, previousMonth, previousMonthNameAr } =
     getCurrentAndPreviousCalendarMonths(referenceDate);
 
-  // إذا كان الشهر الحالي مطابقاً لنفس الشهر المخزن في الملخص نحدّث حالة الاستحقاق التلقائية لليوم
+  // إذا كان الشهر الحالي مطابقاً لنفس الشهر المخزن في الملخص نحدّث حالة الاستحقاق التلقائية لليوم والشهر السابق
   if (summary.currentMonth.monthNumber === currentMonth) {
+    const rawForPrev = summary.previousMonth.status.rawText || summary.previousMonth.status.displayText;
+    const updatedPrevStatus = resolvePreviousMonthPaymentStatus(rawForPrev);
     const rawForCurrent = summary.currentMonth.status.rawText || summary.currentMonth.status.displayText;
     const updatedCurrStatus = resolveCurrentMonthAdvancePaymentStatus(rawForCurrent, referenceDate);
     if (
+      updatedPrevStatus.displayText === summary.previousMonth.status.displayText &&
+      updatedPrevStatus.tone === summary.previousMonth.status.tone &&
       updatedCurrStatus.displayText === summary.currentMonth.status.displayText &&
       updatedCurrStatus.tone === summary.currentMonth.status.tone
     ) {
@@ -284,6 +320,10 @@ export function applyCalendarDeadlineToPaymentSummary(
     }
     return {
       ...summary,
+      previousMonth: {
+        ...summary.previousMonth,
+        status: updatedPrevStatus,
+      },
       currentMonth: {
         ...summary.currentMonth,
         status: updatedCurrStatus,
@@ -294,8 +334,10 @@ export function applyCalendarDeadlineToPaymentSummary(
   // عند انتقال التقويم لشهر جديد: يصبح الشهر الحالي القديم هو الشهر السابق، والشهر الجديد يُقيّم كشهر حالي
   const shiftedPrevStatus =
     summary.currentMonth.monthNumber === previousMonth
-      ? summary.currentMonth.status
-      : classifyPaymentStatus('');
+      ? resolvePreviousMonthPaymentStatus(
+          summary.currentMonth.status.rawText || summary.currentMonth.status.displayText
+        )
+      : resolvePreviousMonthPaymentStatus('');
 
   return {
     ...summary,
@@ -543,7 +585,7 @@ export function buildStudentPaymentSummary(
   const { currentMonth, currentMonthNameAr, previousMonth, previousMonthNameAr } =
     getCurrentAndPreviousCalendarMonths(referenceDate);
 
-  const prevStatus = classifyPaymentStatus(mergedMonths[previousMonth] || '');
+  const prevStatus = resolvePreviousMonthPaymentStatus(mergedMonths[previousMonth] || '');
   const currStatus = resolveCurrentMonthAdvancePaymentStatus(
     mergedMonths[currentMonth] || '',
     referenceDate
